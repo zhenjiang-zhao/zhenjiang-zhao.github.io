@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ site.lang }}">
+<html lang="{% if page.display_lang == 'JP' %}ja{% else %}{{ site.lang }}{% endif %}">
 
   <!-- Head -->
   <head>

@@ -99,30 +99,29 @@
               {%- endif -%}
               {%- endif -%}
               {% endfor -%}
-              {%- if site.enable_darkmode %}
-
-              <!-- Lang Button -->
-              <li class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">{%- if display_lang == "EN" -%}言語{%- else -%}Language{%- endif -%}</a>
-                <div class="dropdown-menu dropdown-menu-right" style="text-align:center;" aria-labelledby="navbarDropdown">
-                  {%- if page.layout == 'about' and page.is_index -%}
-                  <a class="dropdown-item"  href="{%- assign site_size = site.baseurl | size -%}{%- assign to_size = page.url | relative_rul | size | plus: site_size | minus: 0 -%}{{ page.url | relative_url | slice: 0,to_size }}_JP">日本語</a>
-                  <div class="dropdown-divider"></div>
-                  <a class="dropdown-item"  href="{%- assign site_size = site.baseurl | size -%}{%- assign to_size = page.url | relative_rul | size | plus: site_size | minus: 0 -%}{{ page.url | relative_url | slice: 0,to_size }}">English</a>
-                  {%- elsif page.layout == 'about' -%}
-                  <a class="dropdown-item"  href="{%- assign site_size = site.baseurl | size -%}{%- assign to_size = page.url | relative_rul | size | plus: site_size | minus: 3 -%}{{ page.url | relative_url | slice: 0,to_size }}_JP">日本語</a>
-                  <div class="dropdown-divider"></div>
-                  <a class="dropdown-item"  href="{%- assign site_size = site.baseurl | size -%}{%- assign to_size = page.url | relative_rul | size | plus: site_size | minus: 3 -%}{{ page.url | relative_url | slice: 0,to_size }}">English</a>
-                  {%- else -%}
-                  <a class="dropdown-item"  href="{%- assign site_size = site.baseurl | size -%}{%- assign to_size = page.url | relative_rul | size | plus: site_size | minus: 4 -%}{{ page.url | relative_url | slice: 0,to_size }}_JP">日本語</a>
-                  <div class="dropdown-divider"></div>
-                  <a class="dropdown-item"  href="{%- assign site_size = site.baseurl | size -%}{%- assign to_size = page.url | relative_rul | size | plus: site_size | minus: 4 -%}{{ page.url | relative_url | slice: 0,to_size }}_EN">English</a>
-                  {%- endif -%}
-                </div>
+              <!-- Link to the translation of this page -->
+              {%- if display_lang == 'EN' %}
+                {%- assign translated_path = page.path | replace: '/EN/', '/JP/' | replace: '_EN.', '_JP.' %}
+                {%- assign target_lang = 'ja' %}
+                {%- assign target_label = '日本語' %}
+              {%- elsif display_lang == 'JP' %}
+                {%- assign translated_path = page.path | replace: '/JP/', '/EN/' | replace: '_JP.', '_EN.' %}
+                {%- assign target_lang = 'en' %}
+                {%- assign target_label = 'English' %}
+              {%- endif %}
+              {%- if translated_path and translated_path != page.path %}
+                {%- assign translation = site.pages | where: 'path', translated_path | first %}
+                {%- if translation %}
+              <li class="nav-item">
+                <a class="nav-link" href="{{ translation.url | relative_url }}" lang="{{ target_lang }}" hreflang="{{ target_lang }}">
+                  <i class="fas fa-globe fa-sm mr-1" aria-hidden="true"></i>{{ target_label }}
+                </a>
               </li>
+                {%- endif %}
+              {%- endif %}
 
-
-              <!-- Toogle theme mode -->
+              {%- if site.enable_darkmode %}
+              <!-- Toggle theme mode -->
               <li class="toggle-container">
                 <button id="light-toggle" title="Change theme">
                   <i class="fas fa-moon"></i>
