@@ -10,7 +10,9 @@ nav: true
 nav_order: 1
 ---
 {% if site.publication_layout == 'compact' %}
-{% include compact-publications/page.html publications="Publications" presentations="Oral & Poster Presentations" %}
+{% include compact-publications/page.html
+   publications="Peer-Reviewed Publications" publications_id="publications"
+   other_papers="Preprints & Other Papers" presentations="Oral & Poster Presentations" %}
 {% else %}
 <!-- _pages/publications.md -->
 ### **Publications**

@@ -10,7 +10,9 @@ nav: true
 nav_order: 1
 ---
 {% if site.publication_layout == 'compact' %}
-{% include compact-publications/page.html publications="学術雑誌論文・会議論文" presentations="ポスター発表・口頭発表" %}
+{% include compact-publications/page.html
+   publications="査読付き論文" publications_id="学術雑誌論文会議論文"
+   other_papers="プレプリント・その他の論文" presentations="ポスター発表・口頭発表" %}
 {% else %}
 <!-- _pages/publications.md -->
 

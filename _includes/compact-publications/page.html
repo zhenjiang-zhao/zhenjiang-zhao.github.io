@@ -5,9 +5,16 @@
 {% assign presentations_file = 'poster_' | append: page.display_lang %}
 
 ### **{{ include.publications }}**
+{: id="{{ include.publications_id }}" }
 
 <div class="publications publications-compact">
-  {% compact_bibliography -f {{publications_file}} -p publication -T bib_compact %}
+  {% compact_bibliography -f {{publications_file}} -p publication -T bib_compact -q @*[publication_group=peer_reviewed] %}
+</div>
+
+### **{{ include.other_papers }}**
+
+<div class="publications publications-compact">
+  {% compact_bibliography -f {{publications_file}} -p publication -T bib_compact -q @*[publication_group!=peer_reviewed] %}
 </div>
 
 ### **{{ include.presentations }}**
