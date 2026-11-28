@@ -20,6 +20,11 @@
     <link rel="shortcut icon" href="{{ site.icon | prepend: '/assets/img/' | relative_url}}"/>
     {% endif %}
     <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">
+    {% if page.section == 'research' and site.publication_layout == 'compact' %}
+    <link rel="stylesheet" href="{{ '/assets/css/publications-compact.css' | relative_url }}">
+    {% elsif page.section == 'grants' %}
+    <link rel="stylesheet" href="{{ '/assets/css/grants.css' | relative_url }}">
+    {% endif %}
     <link rel="canonical" href="{{ page.url | replace:'index.html','' | absolute_url }}">
     
     <!-- Dark Mode -->

@@ -1,5 +1,6 @@
 ---
 layout: page
+section: research
 permalink: /research_JP/
 title: 研究発表
 display_lang: JP

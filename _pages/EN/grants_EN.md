@@ -1,5 +1,6 @@
 ---
 layout: page
+section: grants
 title: Grants
 permalink: /grants_EN/
 display_lang: EN

@@ -1,5 +1,6 @@
 ---
 layout: page
+section: grants
 title: 研究資金
 permalink: /grants_JP/
 display_lang: JP

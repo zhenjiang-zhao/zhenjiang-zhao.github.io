@@ -1,4 +1,2 @@
-<link rel="stylesheet" href="{{ '/assets/css/grants.css' | relative_url }}">
-
 {% assign grants_file = 'grants_' | append: page.display_lang %}
 {% bibliography -f {{grants_file}} -T grant_entry %}

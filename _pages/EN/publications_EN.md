@@ -1,5 +1,6 @@
 ---
 layout: page
+section: research
 permalink: /research_EN/
 title: Research
 display_lang: EN
