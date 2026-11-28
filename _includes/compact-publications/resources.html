@@ -1,0 +1,69 @@
+<!-- Links/Buttons -->
+<div class="links">
+{%- if entry.abstract %}
+  <button type="button" class="abstract btn btn-sm z-depth-0" aria-expanded="false" aria-controls="compact-abstract-{{ compact_entry_id }}">Abs</button>
+{%- endif %}
+{%- if entry.arxiv %}
+  <a href="http://arxiv.org/abs/{{ entry.arxiv }}" class="btn btn-sm z-depth-0">arXiv</a>
+{%- endif %}
+{%- if entry.bibtex_show %}
+  <button type="button" class="bibtex btn btn-sm z-depth-0" aria-expanded="false" aria-controls="compact-bibtex-{{ compact_entry_id }}">Bib</button>
+{%- endif %}
+{%- if entry.html %}
+  <a href="{{ entry.html }}" class="btn btn-sm z-depth-0">HTML</a>
+{%- endif %}
+{%- if entry.pdf %}
+  {% if entry.pdf contains '://' -%}
+  <a href="{{ entry.pdf }}" class="btn btn-sm z-depth-0">PDF</a>
+  {%- else -%}
+  <a href="{{ entry.pdf | prepend: '/assets/pdf/' | relative_url }}" class="btn btn-sm z-depth-0">PDF</a>
+  {%- endif %}
+{%- endif %}
+{%- if entry.supp %}
+  {% if entry.supp contains '://' -%}
+  <a href="{{ entry.supp }}" class="btn btn-sm z-depth-0">Supp</a>
+  {%- else -%}
+  <a href="{{ entry.supp | prepend: '/assets/pdf/' | relative_url }}" class="btn btn-sm z-depth-0">Supp</a>
+  {%- endif %}
+{%- endif %}
+{%- if entry.blog %}
+  <a href="{{ entry.blog }}" class="btn btn-sm z-depth-0">Blog</a>
+{%- endif %}
+{%- if entry.code %}
+  <a href="{{ entry.code }}" class="btn btn-sm z-depth-0">Code</a>
+{%- endif %}
+{%- if entry.poster %}
+  {% if entry.poster contains '://' -%}
+  <a href="{{ entry.poster }}" class="btn btn-sm z-depth-0">Poster</a>
+  {%- else -%}
+  <a href="{{ entry.poster | prepend: '/assets/pdf/' | relative_url }}" class="btn btn-sm z-depth-0">Poster</a>
+  {%- endif %}
+{%- endif %}
+{%- if entry.slides %}
+  {% if entry.slides contains '://' -%}
+  <a href="{{ entry.slides }}" class="btn btn-sm z-depth-0">Slides</a>
+  {%- else -%}
+  <a href="{{ entry.slides | prepend: '/assets/pdf/' | relative_url }}" class="btn btn-sm z-depth-0">Slides</a>
+  {%- endif %}
+{%- endif %}
+{%- if entry.website %}
+  <a href="{{ entry.website }}" class="btn btn-sm z-depth-0">Website</a>
+{%- endif %}
+{%- if entry.altmetric %}
+  <script type="text/javascript" src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script><div data-altmetric-id="{{ entry.altmetric }}" class="altmetric-embed" data-hide-no-mentions="true" data-hide-less-than="15" data-badge-popover="right" data-badge-type="2" style="display:inline"></div>
+{%- endif %}
+</div>
+
+{% if entry.abstract -%}
+<!-- Hidden abstract block -->
+<div id="compact-abstract-{{ compact_entry_id }}" class="abstract hidden" hidden>
+  <p>{{ entry.abstract }}</p>
+</div>
+{%- endif -%}
+
+{% if entry.bibtex_show -%}
+<!-- Hidden bibtex block -->
+<div id="compact-bibtex-{{ compact_entry_id }}" class="bibtex hidden" hidden>
+  {% highlight bibtex %}{{ entry.bibtex | hideCustomBibtex }}{% endhighlight %}
+</div>
+{%- endif %}

@@ -1,0 +1,17 @@
+<link rel="stylesheet" href="{{ '/assets/css/publications-compact.css' | relative_url }}">
+<script defer src="{{ '/assets/js/publications-compact.js' | relative_url }}"></script>
+
+{% assign publications_file = 'publication_' | append: page.display_lang %}
+{% assign presentations_file = 'poster_' | append: page.display_lang %}
+
+### **{{ include.publications }}**
+
+<div class="publications publications-compact">
+  {% compact_bibliography -f {{publications_file}} -p publication -T bib_compact %}
+</div>
+
+### **{{ include.presentations }}**
+
+<div class="publications publications-compact">
+  {% compact_bibliography -f {{presentations_file}} -p presentation -T bib_compact %}
+</div>

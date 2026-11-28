@@ -9,6 +9,9 @@ years_poster: [2026, 2025, 2024, 2023, 2022]
 nav: true
 nav_order: 1
 ---
+{% if site.publication_layout == 'compact' %}
+{% include compact-publications/page.html publications="学術雑誌論文・会議論文" presentations="ポスター発表・口頭発表" %}
+{% else %}
 <!-- _pages/publications.md -->
 
 
@@ -34,3 +37,4 @@ nav_order: 1
 {% endfor %}
 
 </div>
+{% endif %}

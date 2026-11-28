@@ -9,6 +9,9 @@ years_poster: [2026, 2025, 2024, 2023, 2022]
 nav: true
 nav_order: 1
 ---
+{% if site.publication_layout == 'compact' %}
+{% include compact-publications/page.html publications="Publications" presentations="Oral & Poster Presentations" %}
+{% else %}
 <!-- _pages/publications.md -->
 ### **Publications**
 
@@ -27,3 +30,4 @@ nav_order: 1
   {% bibliography -f poster_EN -q @*[year={{y}}]* %}
 {% endfor %}
 </div>
+{% endif %}

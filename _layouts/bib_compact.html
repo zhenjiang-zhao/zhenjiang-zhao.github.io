@@ -1,0 +1,18 @@
+---
+---
+{%- assign compact_entry_id = compact_section | append: "-" | append: entry.key | escape -%}
+<div class="publication-entry-compact" data-entry-key="{{ entry.key | escape }}">
+  <div class="publication-venue">
+    {{ entry.abbr | default: entry.journal | default: entry.booktitle }}
+    {{ entry.year_o | default: entry.year }}
+  </div>
+  <div class="publication-body"{% unless entry.type == "thesis" %} id="{{ compact_entry_id }}"{% endunless %}>
+    {% if entry.type == "thesis" %}
+      {{ reference }}
+    {% else %}
+      <div class="title">{{ entry.title }}</div>
+      {% include compact-publications/authors.html %}
+    {% endif %}
+    {% include compact-publications/resources.html %}
+  </div>
+</div>
