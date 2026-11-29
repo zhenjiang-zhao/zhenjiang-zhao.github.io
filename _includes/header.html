@@ -1,5 +1,5 @@
 
-    <header>
+    <header{% if site.navbar_fixed %} class="sticky-top"{% endif %}>
       {%- assign display_lang = page.display_lang -%}
       {%- if display_lang == site.index_lang -%}
         {%- assign about_path = '/' -%}
@@ -7,7 +7,7 @@
         {%- assign about_path = '/' | append: "_" | append: display_lang -%}
       {%- endif -%}
       <!-- Nav Bar -->
-      <nav id="navbar" class="navbar navbar-light navbar-expand-md {% if site.navbar_fixed %}fixed-top{% else %}sticky-top{% endif %}">
+      <nav id="navbar" class="navbar navbar-light navbar-expand-md{% unless site.navbar_fixed %} sticky-top{% endunless %}">
         <div class="container">
           {% if page.permalink != about_path -%}
           <a class="navbar-brand title font-weight-lighter" href="{{ site.baseurl | append: about_path }}">
@@ -39,8 +39,8 @@
             <span class="icon-bar bottom-bar"></span>
           </button>
 
-          <div class="collapse navbar-collapse text-right" id="navbarNav">
-            <ul class="navbar-nav ml-auto flex-nowrap">
+          <div class="navbar-collapse text-right">
+            <ul id="navbarNav" class="navbar-nav ml-auto flex-nowrap collapse d-md-flex">
 
               {%- for page in site.pages -%}
                 {% if page.permalink == about_path %}
@@ -130,15 +130,15 @@
               </li>
               {%- endif %}
             </ul>
+            {% if site.enable_progressbar %}
+            <!-- Scrolling Progress Bar -->
+            <progress id="progress" value="0">
+              <div class="progress-container">
+                <span class="progress-bar"></span>
+              </div>
+            </progress>
+            {% endif %}
           </div>
         </div>
       </nav>
-{% if site.enable_progressbar %}
-      <!-- Scrolling Progress Bar -->
-      <progress id="progress" value="0">
-        <div class="progress-container">
-          <span class="progress-bar"></span>
-        </div>
-      </progress>
-{%- endif %}
     </header>
