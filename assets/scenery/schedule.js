@@ -21,8 +21,10 @@ export function watchSchedule(render) {
     clearTimeout(timer);
     if (document.hidden) return;
     const now = new Date();
-    render(placeOn(now), daylightAt(now.getHours()), weatherAt(now));
-    timer = setTimeout(update, 60000 - now.getTime() % 60000);
+    const forecast = weatherAt(now);
+    render(placeOn(now), daylightAt(now.getHours()), forecast);
+    const untilMinute = 60000 - now.getTime() % 60000;
+    timer = setTimeout(update, Math.min(untilMinute, forecast.nextWeatherAt - now.getTime()));
   }
 
   document.addEventListener('visibilitychange', update);

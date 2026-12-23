@@ -67,28 +67,6 @@ html[data-theme="dark"] [data-light="night"] .scenery-landscape {
   filter: none;
 }
 
-/* Keep the weather inside the painted edges, independent of scene objects. */
-@media (prefers-reduced-motion: no-preference) {
-  .homepage-scenery[data-weather] .scenery-panorama::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    mask-image: linear-gradient(transparent, black 28%);
-    opacity: 0;
-    transition: opacity 4s ease;
-  }
-
-  .homepage-scenery[data-weather="flurries"] .scenery-panorama::after,
-  .homepage-scenery[data-weather="snow"] .scenery-panorama::after {
-    background: url("winter/snow.svg") center bottom / cover no-repeat;
-    opacity: .45;
-  }
-
-  .homepage-scenery[data-weather="snow"] .scenery-panorama::after {
-    opacity: .9;
-  }
-}
-
 /* Align the edges with the text and retain the subject on phones. */
 @media (max-width: 767.98px) {
   .homepage-scenery {

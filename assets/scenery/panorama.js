@@ -1,55 +1,88 @@
-import { drawBamboo, drawWater } from './water.js';
+import { drawBamboo, drawSteam, drawWater } from './water.js';
 import { drawTrain, tracks } from './train.js';
+import { drawAtmosphere, precipitation } from './weather.js';
+import { createWind } from './wind.js';
+import { createRain } from './rain.js';
+import { createSnow } from './snow.js';
 
-// The paintings share a 2172 × 724 sheet. Crop the paper margins, keeping
-// the overlay in the artist's coordinates even if a painting shifted slightly.
+// All layers use the 2172 × 724 artwork coordinates. Only the source image
+// needs the vertical registration adjustment on the temple's day painting.
 const places = {
   valley: {
     top: 282, height: 173,
-    objects: (ctx, t, light) => drawTrain(ctx, tracks.valley, light, t)
+    objects(ctx, t, light, breeze, view) {
+      if (view.left < 1582) drawTrain(ctx, tracks.valley, light, t);
+      if (view.right > 1640) drawSteam(ctx, t, light, breeze);
+    }
   },
-  temple: {
-    top: 268, height: 236, shift: { day: 32 },
-    objects: drawBamboo
-  },
+  temple: { top: 268, height: 236, shift: { day: 32 }, objects: drawBamboo },
   tokyo: {
     top: 291, height: 217,
     objects: (ctx, t, light) => drawTrain(ctx, tracks.tokyo, light, t)
   }
 };
 
-export function createPanorama(host) {
+export function createPanorama(host, transitionSeconds = 6, onWind) {
   const strip = document.createElement('div');
   strip.className = 'scenery-panorama';
   const landscape = document.createElement('div');
   landscape.className = 'scenery-landscape';
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
-  strip.append(landscape, canvas);
+  strip.appendChild(landscape);
   host.appendChild(strip);
 
+  const view = { left: 0, right: 2172 };
   let current;
   let requested;
   let elapsed = 0;
   let visible = false;
   let last;
   let frame;
+  let wet = 0;
+  const sampleWind = createWind(transitionSeconds);
+  let lastReading = -1;
+  let drawSnow;
+  let drawRain;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
-  function draw() {
-    const place = places[current.name];
-    const t = motion.matches ? 0 : elapsed;
+  function draw(dt = 0) {
+    const { name, place, light, image, offset } = current;
+    const still = motion.matches;
+    const t = still ? 0 : elapsed;
+    const blend = 1 - Math.exp(-4 * dt / transitionSeconds);
+    wet += (precipitation[current.weather] - wet) * blend;
+    const wind = still ? 0 : sampleWind(current.wind, dt);
+    if (onWind && (!dt || t - lastReading >= 0.25)) {
+      onWind(wind, current.wind, still);
+      lastReading = t;
+    }
+    const rain = still || wet < 0.01 ? 0 : wet;
+    const snow = still || wet > -0.01 ? 0 : -wet;
+
     ctx.clearRect(0, place.top, 2172, place.height);
-    drawWater(ctx, current.name, current.light, t);
-    if (current.objects) place.objects(ctx, t, current.light);
+    drawWater(ctx, name, light, t, image, offset, Math.abs(wind), rain, view);
+    if (current.objects) place.objects(ctx, t, light, wind, view);
+    drawAtmosphere(ctx, place.top, place.height, rain, snow);
+    if (rain) {
+      if (!drawRain) drawRain = createRain();
+      drawRain(ctx, current, t, dt, rain, wind, view);
+    } else {
+      drawRain = null;
+    }
+    if (snow) {
+      if (!drawSnow) drawSnow = createSnow();
+      drawSnow(ctx, name, light, place.top, place.height, t, dt, snow, wind, view);
+    }
   }
 
   function tick(now) {
     const delta = now - last;
     if (delta >= 32) {
-      elapsed += Math.min(delta, 100) / 1000;
+      const dt = Math.min(delta, 100) / 1000;
+      elapsed += dt;
       last = now;
-      draw();
+      draw(dt);
     }
     frame = requestAnimationFrame(tick);
   }
@@ -64,27 +97,68 @@ export function createPanorama(host) {
     }
   }
 
-  const observer = new IntersectionObserver(entries => {
+  // Measure the visible slice in art coordinates only on layout changes.
+  function resize() {
+    if (!current || !ctx || !strip.clientWidth) return;
+    const box = host.getBoundingClientRect();
+    const art = strip.getBoundingClientRect();
+    const left = Math.max(0, (box.left - art.left) * 2172 / art.width - 24);
+    const right = Math.min(2172, (box.right - art.left) * 2172 / art.width + 24);
+    const { top, height } = current.place;
+    const scale = Math.min(1.5, art.width * (window.devicePixelRatio || 1) / 2172);
+    const width = Math.round(2172 * scale);
+    const rows = Math.round(height * scale);
+    if (canvas.width === width && canvas.height === rows && view.left === left && view.right === right) return;
+    view.left = left;
+    view.right = right;
+    canvas.width = width;
+    canvas.height = rows;
+    // Clip on whole backing pixels so repeated clears leave no translucent edge.
+    const first = Math.floor(left * width / 2172);
+    const end = Math.ceil(right * width / 2172);
+    ctx.beginPath();
+    ctx.rect(first, 0, end - first, rows);
+    ctx.clip();
+    ctx.scale(width / 2172, rows / height);
+    ctx.translate(0, -top);
+    sync();
+  }
+
+  const observer = new ResizeObserver(resize);
+  observer.observe(strip);
+  observer.observe(host);
+  new IntersectionObserver(entries => {
     visible = entries[0].isIntersecting;
     sync();
-  });
-  observer.observe(host);
+  }).observe(host);
   motion.addEventListener('change', sync);
   document.addEventListener('visibilitychange', sync);
 
-  // Leave the previous picture visible until the new one has decoded.
-  return async function show(name, light, objects = true) {
-    const url = new URL('./winter/' + name + '/' + light + '.webp', import.meta.url).href;
-    if (requested && requested.url === url) {
-      requested.objects = objects;
-      if (current === requested && ctx) draw();
+  function update(scene, options) {
+    scene.weather = options.weather;
+    scene.wind = options.wind;
+    scene.objects = options.objects !== false;
+    host.dataset.weather = scene.weather;
+    host.dataset.wind = scene.wind;
+  }
+
+  // Leave the previous painting visible during decode. A new weather choice
+  // updates the pending scene without reloading the image or restarting a train.
+  return async function show(name, light, options) {
+    if (requested && requested.name === name && requested.light === light) {
+      update(requested, options);
+      resize();
+      if (current === requested && motion.matches) sync();
       return;
     }
-    const next = { name, light, url, objects };
-    requested = next;
     const image = new Image();
+    const place = places[name];
+    const offset = place.shift && place.shift[light] || 0;
+    const next = { name, light, image, place, offset };
+    requested = next;
+    update(next, options);
     image.alt = '';
-    image.src = url;
+    image.src = new URL('./winter/' + name + '/' + light + '.webp', import.meta.url).href;
     try {
       await image.decode();
     } catch (error) {
@@ -92,22 +166,18 @@ export function createPanorama(host) {
       return;
     }
     if (next !== requested) return;
-    const place = places[name];
-    const offset = place.shift && place.shift[light] || 0;
+    if (!current || name !== current.name) {
+      elapsed = 0;
+      drawRain = null;
+      wet = precipitation[next.weather];
+    }
+    current = next;
     image.style.transform = 'translateY(-' + (place.top + offset) / 724 * 100 + '%)';
     strip.style.aspectRatio = '2172 / ' + place.height;
     host.dataset.place = name;
     host.dataset.light = light;
-    landscape.replaceChildren(image);
-    if (!current || name !== current.name) elapsed = 0;
-    current = next;
-    if (ctx) {
-      const scale = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(2172 * scale);
-      canvas.height = Math.round(place.height * scale);
-      ctx.scale(canvas.width / 2172, canvas.height / place.height);
-      ctx.translate(0, -place.top);
-    }
+    landscape.replaceChildren(image, canvas);
+    resize();
     sync();
   };
 }

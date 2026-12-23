@@ -22,11 +22,28 @@
     <label>天气
       <select name="weather">
         <option value="">自动</option>
-        <option value="clear">停雪</option>
+        <option value="clear">无雨雪</option>
         <option value="flurries">小雪</option>
-        <option value="snow">飘雪</option>
+        <option value="snow">中雪</option>
+        <option value="heavy-snow">大雪</option>
+        <option value="drizzle">小雨</option>
+        <option value="rain">中雨</option>
+        <option value="heavy-rain">大雨</option>
       </select>
     </label>
+    <div class="wind-preview">
+      <label>风力
+        <select name="wind">
+          <option value="">自动</option>
+          <option value="calm">静风</option>
+          <option value="breeze">微风</option>
+          <option value="moderate">和风</option>
+          <option value="gusty">阵风</option>
+          <option value="strong">强风</option>
+        </select>
+      </label>
+      <span id="wind-reading" aria-live="off"></span>
+    </div>
     <label><input type="checkbox" name="objects" checked> 物件 · <span id="scene-objects"></span></label>
     <button type="reset">恢复自动</button>
   </form>
@@ -51,25 +68,26 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 10px 18px;
+    gap: 10px;
     margin: 10px -95px 0 0;
     border-top: 1px solid var(--global-divider-color);
     padding: 12px 0 5px;
     font-size: 14px;
   }
-  #scenery-preview label {
+  #scenery-preview label, #scenery-preview .wind-preview {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     margin: 0;
   }
-  #scene-objects {
+  #scene-objects, #wind-reading, #scenery-preview .wind-preview {
     color: inherit;
   }
-  @media (max-width: 480px) {
-    #scenery-preview form {
-      gap: 10px;
-    }
+  #wind-reading {
+    width: 58px;
+    white-space: nowrap;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
   }
   #scenery-preview select, #scenery-preview button {
     padding: 5px 8px;
@@ -89,19 +107,33 @@
   const form = panel.querySelector('form');
   const fields = form.elements;
   const host = document.querySelector('.homepage-scenery');
-  const show = createPanorama(host);
+  const reading = panel.querySelector('#wind-reading');
+  const show = createPanorama(host, 0.8, (wind, mode, still) => {
+    if (!panel.open && !still) return;
+    const strength = Math.round(Math.abs(wind) * 100);
+    const arrow = strength === 0 ? '·' : wind < 0 ? '←' : '→';
+    const value = still ? '已暂停' : arrow + ' ' + strength + '%';
+    if (reading.textContent !== value) reading.textContent = value;
+    if (reading.dataset.mode !== mode) {
+      reading.dataset.mode = mode;
+      reading.title = fields.wind.querySelector('[value="' + mode + '"]').textContent + ' · 风向与相对强度';
+    }
+  });
   const objectLabel = panel.querySelector('#scene-objects');
-  const objectNames = { valley: '雪谷列车', temple: '竹筒水流', tokyo: '通勤电车' };
+  const objectNames = { valley: '列车与蒸汽', temple: '竹筒水流', tokyo: '通勤电车' };
   const hiddenObjects = new Set();
   let activePlace;
 
   document.querySelector('footer .container').appendChild(panel);
-  const refresh = watchSchedule((place, light, weather) => {
+  const refresh = watchSchedule((place, light, forecast) => {
     activePlace = fields.place.value || place;
     objectLabel.textContent = objectNames[activePlace];
     fields.objects.checked = !hiddenObjects.has(activePlace);
-    host.dataset.weather = fields.weather.value || weather;
-    show(activePlace, fields.light.value || light, fields.objects.checked);
+    show(activePlace, fields.light.value || light, {
+      weather: fields.weather.value || forecast.weather,
+      wind: fields.wind.value || forecast.wind,
+      objects: fields.objects.checked
+    });
   });
   form.addEventListener('change', event => {
     if (event.target === fields.objects) {
