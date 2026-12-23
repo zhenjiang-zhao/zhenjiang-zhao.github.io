@@ -1,18 +1,1 @@
-document.querySelectorAll('.publications-compact .publication-entry-compact').forEach(entry => {
-  // Preserve links to the original BibTeX key when that fragment is available.
-  if (!document.getElementById(entry.dataset.entryKey)) {
-    entry.id = entry.dataset.entryKey;
-  }
-
-  entry.querySelectorAll('button[aria-controls]').forEach(button => {
-    const panel = entry.querySelector('#' + CSS.escape(button.getAttribute('aria-controls')));
-    if (!panel) return;
-
-    button.addEventListener('click', () => {
-      const expanded = panel.hidden;
-      panel.hidden = !expanded;
-      panel.classList.toggle('open', expanded);
-      button.setAttribute('aria-expanded', String(expanded));
-    });
-  });
-});
+document.querySelectorAll(".publications-compact .publication-entry-compact").forEach(t=>{document.getElementById(t.dataset.entryKey)||(t.id=t.dataset.entryKey),t.querySelectorAll("button[aria-controls]").forEach(e=>{const c=t.querySelector("#"+CSS.escape(e.getAttribute("aria-controls")));c&&e.addEventListener("click",()=>{const t=c.hidden;c.hidden=!t,c.classList.toggle("open",t),e.setAttribute("aria-expanded",String(t))})})});
