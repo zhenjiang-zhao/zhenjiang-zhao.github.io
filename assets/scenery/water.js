@@ -3,6 +3,12 @@ export { drawSteam } from './steam.js';
 
 // Artwork coordinates. The even-odd cutouts exclude piers, ducks and stones.
 // Each band describes [left, right, top, bottom, current speed].
+const pools = {
+  valley: [1765, 1845, 405, 419, 0.32],
+  gorge: [1864, 2093, 521, 564, 0.33],
+  station: [1924, 2097, 420, 454, 0.28]
+};
+
 const water = {
   valley: {
     mask: new Path2D(
@@ -12,7 +18,7 @@ const water = {
       'M1765 407L1815 405L1844 412L1839 416L1812 417L1803 419L1784 415L1770 412Z' +
       'M250 431L271 407L302 401L361 404L330 422L349 432Z'
     ),
-    bands: [[899, 1392, 400, 441, 0.9], [1765, 1845, 405, 419, 0.32], [250, 360, 402, 432, 0.5]]
+    bands: [[899, 1392, 400, 441, 0.9], pools.valley, [250, 360, 402, 432, 0.5]]
   },
   temple: {
     mask: new Path2D(
@@ -32,11 +38,66 @@ const water = {
       'M1320 440H1350V458H1320Z M1490 439.2H1523V460H1490Z'
     ),
     bands: [[523, 1788, 438, 498, 1.4]]
+  },
+  gate: {
+    mask: new Path2D(
+      'M1426 541Q1436 536 1462 536Q1490 536 1506 542Q1495 548 1462 548Q1430 547 1426 541Z' +
+      'M1585 620L1638 613L1645 607L1643 601L1664 598L1690 593L1692 590L1706 589L1691 607' +
+      'Q1738 615 1779 605L1774 594L1806 593L1824 590L1812 573L1827 569V565L1846 562' +
+      'L1893 553L1891 547L1934 545L1944 541H1967L1972 549L1958 554H2026L2022 563' +
+      'L2050 565L2044 572L2004 578L1988 587L1984 597L1956 599L1945 609L1915 622H1585Z'
+    ),
+    bands: [[1424, 1508, 536, 548, 0.2], [1584, 2051, 541, 622, 0.68]],
+    highlights: [[1841, 570, 17, 48], [1901, 555, 21, 54], [1969, 555, 20, 42]]
+  },
+  gorge: {
+    mask: new Path2D(
+      'M470 573L519 571L523 567L601 564V553L701 551L776 553V540L811 540L861 542' +
+      'L858 531L832 523L835 521L970 513L1092 505L1103 496L1146 491H1289L1280 505L1374 512' +
+      'L1470 521L1464 529L1434 545L1421 535L1397 545L1385 534L1366 530L1340 554' +
+      'L1436 559L1488 570L1572 577L1688 586L1609 605H778L686 598L482 591Z' +
+      'M1865 538L1904 534V530L1937 525L1942 521L2018 522L2038 529L2072 531L2092 537' +
+      'L2079 557L2041 561L1978 564L1948 552H1921L1909 562L1874 553Z'
+    ),
+    bands: [[469, 1689, 491, 605, 1.05], pools.gorge],
+    highlights: [[1201, 492, 41, 52], [1196, 546, 91, 57], [2046, 530, 18, 26]]
+  },
+  canal: {
+    // Trace each opening below the brick viaduct and end at the moored boat.
+    mask: new Path2D(
+      'M24 558L66 534L82 512H108L116 528L172 554H225L253 557L338 552L523 543L627 536' +
+      'L661 530V526L769 514L774 511L811 510V533L861 534L891 527V511L1045 521L1049 530' +
+      'L1072 538L1124 537L1145 531V526L1207 534H1293L1306 531L1339 536H1397L1428 530' +
+      'V517L1478 510L1546 512L1578 516V530L1608 535H1639V540L1674 546L1678 563' +
+      'L1684 573L1730 589L1777 596H1374L1260 591H88L27 578Z'
+    ),
+    bands: [[23, 1778, 510, 596, 0.7]],
+    highlights: [[174, 555, 18, 32], [585, 540, 21, 50], [733, 522, 26, 67], [962, 518, 28, 69],
+      [1242, 536, 21, 51], [1283, 536, 19, 51], [1529, 515, 20, 71]]
+  },
+  station: {
+    // Only the onsen and the stream below the footbridge are open water.
+    mask: new Path2D(
+      'M1925 433L1966 426L1986 422L2009 420L2047 424L2074 429L2066 441L2096 448' +
+      'L2072 453L2019 454L1977 449L1970 441L1943 435Z' +
+      'M1560 551L1660 536L1783 524L1842 518L1900 509L1911 495H1921V504L1932 505V495' +
+      'L2005 493H2042L2001 508L1985 521L1951 531L1917 524L1892 531L1870 546H1839' +
+      'L1807 560H1560Z'
+    ),
+    bands: [pools.station, [1559, 2043, 493, 560, 0.94]],
+    highlights: [[2040, 425, 16, 26], [1958, 496, 14, 26], [1731, 531, 24, 28]]
   }
 };
 
 export function waterMask(name) {
   return water[name].mask;
+}
+
+// For a hit inside the water mask, distinguish a bath from a nearby stream.
+export function inPool(name, x, y) {
+  if (!pools[name]) return false;
+  const [left, right, top, bottom] = pools[name];
+  return x >= left && x <= right && y >= top && y <= bottom;
 }
 
 function fract(n) {
@@ -139,6 +200,32 @@ export function drawBamboo(ctx, t, light, breeze = 0) {
   ctx.restore();
 }
 
+export function drawGate(ctx, t, light, breeze, view) {
+  if (view.left > 1508 || view.right < 1424) return;
+  ctx.save();
+  // Follow the painted thread of water. Highlights accelerate as it falls.
+  const shift = light === 'day' ? 0 : light === 'dawn' ? 1.8 : 2.2;
+  const drift = 0.32 * breeze;
+  for (let i = 0; i < 7; i++) {
+    const a = fract(2.1 * t + i / 7 + 0.023 * Math.sin(t * 3 + i));
+    const x = 1459.1 + shift + 2.1 * a * (2 - a) + drift * a * a;
+    const y = 508.6 + 10.4 * a + 20 * a * a;
+    ctx.globalAlpha = (light === 'day' ? 0.9 : 0.7) * Math.sin(Math.PI * a);
+    oval(ctx, x - 0.6, y, 0.4, 0.7 + a, 'rgba(38,78,103,.6)');
+    oval(ctx, x, y, 0.58, 1 + 1.8 * a, '#f5feff');
+  }
+  ctx.globalAlpha = 1;
+  ctx.clip(water.gate.mask);
+  ctx.translate(shift + drift, 0);
+  for (let i = 0; i < 3; i++) {
+    const a = fract(t * 0.74 + i / 3);
+    ring(ctx, 1461.2, 539.5, a, 19, 0.9);
+    oval(ctx, 1461.2 + (i - 1) * 3.7 * a, 539 - 2.4 * Math.sin(Math.PI * a),
+      0.62, 0.8, 'rgba(235,249,255,' + (0.7 * (1 - a)) + ')');
+  }
+  ctx.restore();
+}
+
 const waterfall = new Path2D('M1752 434L1766 426L1794 423L1804 425L1796 441L1793 457L1747 459Z');
 
 function streamX(x, u, f, phase) {
@@ -224,6 +311,16 @@ export function drawWater(ctx, name, light, t, image, offset, breeze, rain, view
   if (name === 'valley') {
     glint(ctx, 1194, 431, 95, 16, t, 0.24, '#cfeaff');
     glint(ctx, 1076, 410, 72, 22, t * 0.8, 0.27, '#d8f1ff');
+  }
+  const scene = water[name];
+  if (scene.highlights) {
+    ctx.clip(scene.mask, 'evenodd');
+    for (const [x, y, width, height] of scene.highlights) {
+      if (x + width < view.left || x - width > view.right) continue;
+      const moon = name === 'gorge' && x < 1300;
+      const color = moon || warmth < 0.5 ? '#eaf5ff' : '#ffe4ae';
+      glint(ctx, x, y, width, height, t + x, 0.23 + 0.27 * warmth, color);
+    }
   }
   ctx.restore();
 }

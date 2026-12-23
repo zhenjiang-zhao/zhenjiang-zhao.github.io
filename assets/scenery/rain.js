@@ -1,9 +1,7 @@
 import { oval } from './drawing.js';
-import { waterMask } from './water.js';
+import { inPool, waterMask } from './water.js';
 import { lamplight } from './weather.js';
 
-// In the painting's coordinates, the farther bank and the near edge of the water.
-const shores = { valley: [400, 441], temple: [422, 489], tokyo: [442, 491] };
 const tau = Math.PI * 2;
 const random = Math.random;
 
@@ -11,7 +9,7 @@ const random = Math.random;
 // incoming drops without moving the entire rain field from side to side.
 function makeDrop(scene, time, power, wind, test) {
   const { name, place } = scene;
-  const [bank, edge] = shores[name];
+  const [bank, edge] = place.shores;
   const depth = random();
   const far = depth < 0.45;
   const front = depth > 0.87;
@@ -24,14 +22,14 @@ function makeDrop(scene, time, power, wind, test) {
   const size = Math.pow(random(), 1.78);
   const mass = Math.min(1, size * (0.82 + 0.16 * power) + 0.225 * power);
   const scale = far ? 0.66 : front ? 1.36 : 0.85 + 0.36 * z;
-  const speed = (175 + size * 207 + 48 * random()) * scale * (0.91 + 0.18 * power);
+  const speed = (175 + size * 207 + 48 * random()) * scale * (0.91 + 0.18 * power) * scene.particleScale;
   const drift = (0.53 + 0.17 * random()) * (1.16 - 0.51 * size);
   const slope = (random() - 0.5) * 0.055 + wind * drift;
   return {
-    x, y, mass, speed, slope, wet, far, front, z,
+    x, y, mass, speed, slope, wet, far, front, z, pool: wet && inPool(name, x, y),
     impact: time + (y - place.top + 6) / speed,
     length: speed * (0.012 + 0.009 * random()) * (1.04 + 0.55 * mass),
-    width: (0.65 + 0.71 * mass) * scale,
+    width: (0.65 + 0.71 * mass) * scale * scene.particleScale,
     alpha: scale * (0.75 + 0.41 * random()),
     phase: random() * tau
   };
@@ -90,8 +88,7 @@ function crest(ctx, x, y, radius, aspect, phase, opacity, lit) {
 }
 
 function impact(ctx, scene, drop, age, wind) {
-  const { mass, z, phase } = drop;
-  const pool = scene.name === 'valley' && drop.x > 1700;
+  const { mass, z, phase, pool } = drop;
   const depth = pool ? 0.69 : 0.70 + 0.43 * z;
   const duration = (0.36 + 0.58 * mass) * depth;
   if (age >= duration) return;
@@ -137,7 +134,7 @@ export function createRain() {
   let drops = [];
   let remainder = 0;
   return function drawRain(ctx, scene, t, dt, amount, wind, view) {
-    const rate = amount * (590 + 100 * amount);
+    const rate = amount * (590 + 100 * amount) / scene.particleScale;
     const power = Math.max(0, 1.2 * amount - 0.26);
     const fill = drops.length === 0 && amount > 0.1;
     remainder += rate * (fill ? 2 : dt) * (0.96 + 0.12 * Math.sin(t * 1.52));

@@ -1,11 +1,12 @@
 import { weatherAt } from './weather.js';
+import { scenes } from './scenes.js';
 
-const places = ['valley', 'temple', 'tokyo'];
+const places = Object.keys(scenes);
 
 // Use the local calendar date, including on 23- or 25-hour DST days.
 function placeOn(date) {
   const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
-  return places[day % places.length];
+  return places[((day % places.length) + places.length) % places.length];
 }
 
 function daylightAt(hour) {

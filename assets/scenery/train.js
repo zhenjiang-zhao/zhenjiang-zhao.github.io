@@ -1,4 +1,5 @@
 import { glint, haze, oval } from './drawing.js';
+import { gorge, station, canal, stationPosition } from './railways.js';
 
 // Clip the train behind the station and tunnel, and its reflection around the piers.
 const valleyTrack = new Path2D(
@@ -17,15 +18,25 @@ function railY(x) {
   return 389.8 + 0.0015 * (x - 842) - Math.max(0, x - 1356) * 0.07;
 }
 
-function coach(ctx, x, front, rear, track, light) {
+function coach(ctx, x, front, rear, track, light, reverse = false) {
   const railY = track.heightAt;
   const doors = track.doors;
   const glow = light > 0;
+  const scale = (track.spacing || 44) / 44;
+  const half = 21 * scale;
   ctx.save();
   ctx.translate(x, railY(x));
   // Follow the incline using the track height at each end of the coach.
-  ctx.rotate(Math.atan2(railY(x + 21) - railY(x - 21), 42));
+  ctx.rotate(Math.atan2(railY(x + half) - railY(x - half), 2 * half));
+  ctx.scale(scale, track.profile || 1);
   ctx.fillStyle = '#242c37';
+  if (track.profile && !rear) {
+    // The gangway reaches under both car bodies, above the front handrail.
+    ctx.fillRect(-23.6, -10.18, 3.2, 7.82);
+    ctx.fillStyle = '#526175';
+    ctx.fillRect(-22.45, -10.1, 0.42, 7.7);
+    ctx.fillStyle = '#242c37';
+  }
   ctx.fillRect(-20.5, -2.5, 41, 1.7);
   for (const axle of [-14, 14]) {
     ctx.fillRect(axle - 3.5, -2, 7, 1.55);
@@ -51,14 +62,29 @@ function coach(ctx, x, front, rear, track, light) {
   ctx.fillRect(-10, -12.99, 7, 0.85);
   ctx.fillRect(5, -12.99, 7, 0.85);
 
+  let glass;
+  if (track.profile) {
+    glass = ctx.createLinearGradient(0, -9.3, 0, -5.7);
+    glass.addColorStop(0, glow ? '#b77847' : '#31495e');
+    glass.addColorStop(0.33, glow ? '#ffedbd' : '#829fb5');
+    glass.addColorStop(1, glow ? '#efb769' : '#48677e');
+  }
   for (let i = 0; i < 10; i++) {
     const left = -19.4 + i * 4;
     const door = doors.includes(i);
     ctx.fillStyle = '#304255';
     ctx.fillRect(left, -9.72, door ? 2.28 : 3.17, 4.33);
-    ctx.fillStyle = glow ? (door ? '#f9b258' : i % 3 === 0 ? '#ffe7a1' : '#fff2cc') : '#7998af';
+    ctx.fillStyle = glass || (glow ? (door ? '#f9b258' : i % 3 === 0 ? '#ffe7a1' : '#fff2cc') : '#7998af');
     ctx.fillRect(left + 0.33, -9.2, door ? 1.62 : 2.55, 3.25);
-    if (i === 3 || i === 5 || i === 7) oval(ctx, left + 1.4, -6, 0.59, 1, glow ? '#855635' : '#364e5b');
+    if (i === 3 || i === 5 || i === 7) {
+      if (glass) {
+        const seat = left + (i === 5 ? 1.95 : 1.1);
+        oval(ctx, seat, -6.86, 0.33, 0.51, 'rgba(43,43,53,.75)');
+        oval(ctx, seat, -6.03, 0.62, 0.59, 'rgba(37,46,60,.77)');
+      } else {
+        oval(ctx, left + 1.4, -6, 0.59, 1, glow ? '#855635' : '#364e5b');
+      }
+    }
     if (door) {
       ctx.fillStyle = track.edge;
       ctx.fillRect(left - 0.46, -10, 0.35, 7.54);
@@ -68,13 +94,45 @@ function coach(ctx, x, front, rear, track, light) {
 
   ctx.fillStyle = track.stripe;
   ctx.fillRect(-20.42, -3.9, 40.8, 0.52);
-  ctx.fillStyle = '#444753';
-  ctx.fillRect(front ? -23 : 20.7, -3.36, 2.3, 1.35);
+  if (track.profile) {
+    // At nearer scales the snow line, wheel housings and window frames read separately.
+    const shade = ctx.createLinearGradient(0, -11.4, 0, -2.1);
+    shade.addColorStop(0, 'rgba(24,35,57,.42)');
+    shade.addColorStop(0.17, 'rgba(24,35,57,0)');
+    shade.addColorStop(0.72, 'rgba(24,35,57,0)');
+    shade.addColorStop(1, 'rgba(24,35,57,.5)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(-20.7, -11.3, 41.4, 9);
+    ctx.fillStyle = '#435162';
+    for (const axle of [-14, 14]) {
+      ctx.fillRect(axle - 3.1, -1.87, 6.2, 0.74);
+      ctx.fillRect(axle / 3 - 3, -2.4, 6, 1.22);
+      for (const wheel of [axle - 2, axle + 2]) {
+        oval(ctx, wheel, -0.87, 0.35, 0.48, '#67717d');
+      }
+    }
+    for (let i = 0; i < 10; i++) {
+      const left = -19.4 + i * 4;
+      ctx.fillRect(left, -8.55, doors.includes(i) ? 2.28 : 3.17, 0.13);
+      if (doors.includes(i)) ctx.fillRect(left + 1.07, -9.72, 0.14, 7.1);
+    }
+    ctx.fillStyle = 'rgba(40,56,76,.22)';
+    ctx.fillRect(-20.6, -12.2, 41.2, 0.92);
+    // Illuminate the end facing the next departure without flipping the vehicle.
+    if (reverse) ctx.scale(-1, 1);
+  }
+  if (track.cars > 1) {
+    ctx.fillStyle = '#444753';
+    ctx.fillRect(front ? -23 : 20.7, -3.36, 2.3, 1.35);
+  }
   if (front) {
-    oval(ctx, 20.6, -5, 1, 1, '#fffce5');
-    if (glow) haze(ctx, 21, -5, 7, 'rgba(255,224,162,.72)');
-  } else if (rear) {
-    oval(ctx, -20.65, -4, 0.72, 0.72, '#ff7c3e');
+    const size = track.profile ? 0.47 : 1;
+    oval(ctx, 20.6, -5, size, size, '#fffce5');
+    if (glow) haze(ctx, 21, -5, 7 * size, 'rgba(255,224,162,.72)');
+  }
+  if (rear) {
+    const size = track.profile ? 0.36 : 0.72;
+    oval(ctx, -20.65, -4, size, size, '#ff7c3e');
   }
   ctx.restore();
 }
@@ -112,6 +170,7 @@ function reflection(ctx, center, t, track, light) {
 // Each route defines its own rolling stock, rails and sight lines.
 // The river clipping paths use the local reflection coordinates from reflection().
 export const tracks = {
+  gorge, station, canal,
   valley: {
     clip: valleyTrack, heightAt: railY, river, piers,
     reflectionOffset: 0, startWater: 947, endWater: 1351,
@@ -130,21 +189,28 @@ export const tracks = {
 };
 
 export function drawTrain(ctx, track, phase, seconds) {
+  const light = { dawn: 0.32, day: 0, dusk: 0.77, night: 1 }[phase];
+  if (track === station) {
+    const { x, reverse } = stationPosition(seconds);
+    if (x > -220) coach(ctx, x, true, true, track, light, reverse);
+    return;
+  }
   const x = track.start + ((seconds * track.speed + track.initial - track.start) %
     (track.end - track.start + track.speed * 12));
   if (x >= track.end) return;
-  const light = { dawn: 0.32, day: 0, dusk: 0.77, night: 1 }[phase];
   ctx.save();
   if (track === tracks.valley && (phase === 'day' || phase === 'night')) ctx.translate(-1, 0.5);
-  if (light && x > track.startWater && x - track.cars * 44 < track.endWater) {
+  if (light && track.river && x > track.startWater && x - track.cars * 44 < track.endWater) {
     for (let car = 0; car < track.cars; car += 2) {
       reflection(ctx, x - 22 - car * 44, seconds, track, light);
     }
   }
   ctx.clip(track.clip);
+  if (track.railing) ctx.clip(track.railing);
+  if (track.willow) ctx.clip(track.willow, 'evenodd');
   ctx.globalAlpha = fade(x, track.start, track.end, 53, 65);
   for (let car = track.cars - 1; car >= 0; car--) {
-    coach(ctx, x - car * 44, car === 0, car === track.cars - 1, track, light);
+    coach(ctx, x - car * (track.spacing || 44), car === 0, car === track.cars - 1, track, light);
   }
   ctx.restore();
 }

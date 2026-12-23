@@ -1,4 +1,5 @@
 import { pickWind, windModes } from './wind.js';
+import { scenes } from './scenes.js';
 
 // Positive amounts are rain, negative amounts are snow. Crossing zero lets
 // one kind of precipitation die away before the next one starts.
@@ -72,15 +73,9 @@ export function weatherAt(date) {
   return { weather: forecast.weather, nextWeatherAt: forecast.nextWeatherAt, wind: forecast.wind };
 }
 
-const lamps = {
-  valley: [[802, 383, 41], [1774, 406, 18], [1875, 383, 48], [1955, 405, 22]],
-  temple: [[493, 395, 28], [993, 411, 57], [1273, 391, 39], [1900, 391, 28]],
-  tokyo: [[1258, 363, 58], [1597, 374, 38], [1717, 388, 38]]
-};
-
 export function lamplight(name, x, y) {
   let light = 0;
-  for (const [cx, cy, radius] of lamps[name]) {
+  for (const [cx, cy, radius] of scenes[name].lamps) {
     const dx = (x - cx) / radius;
     const dy = (y - cy) / radius;
     light = Math.max(light, 1 - (dx * dx + dy * dy) * 0.66);

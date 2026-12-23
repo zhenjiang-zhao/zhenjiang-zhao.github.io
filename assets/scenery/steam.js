@@ -101,11 +101,12 @@ function updatePlume(t, breeze) {
   plume.last = t;
 }
 
-export function drawSteam(ctx, t, light, breeze = 0) {
+// Anchor the same two plumes to each pool, scaling with its distance.
+export function drawSteam(ctx, t, light, breeze, [x, y, scale]) {
   if (!plume) plume = createPlume();
   if (t < plume.last || t - plume.last > 0.045) updatePlume(t, breeze);
   ctx.save();
   ctx.globalAlpha = light === 'night' ? 0.65 : 0.75;
-  ctx.drawImage(plume.sheet, left, 315, width * 2, height * 2);
+  ctx.drawImage(plume.sheet, x, y, width * 2 * scale, height * 2 * scale);
   ctx.restore();
 }

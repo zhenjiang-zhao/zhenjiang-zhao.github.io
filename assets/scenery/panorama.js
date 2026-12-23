@@ -1,26 +1,20 @@
-import { drawBamboo, drawSteam, drawWater } from './water.js';
+import { scenes } from './scenes.js';
+import { drawBamboo, drawGate, drawSteam, drawWater } from './water.js';
 import { drawTrain, tracks } from './train.js';
 import { drawAtmosphere, precipitation } from './weather.js';
 import { createWind } from './wind.js';
 import { createRain } from './rain.js';
 import { createSnow } from './snow.js';
 
-// All layers use the 2172 × 724 artwork coordinates. Only the source image
-// needs the vertical registration adjustment on the temple's day painting.
-const places = {
-  valley: {
-    top: 282, height: 173,
-    objects(ctx, t, light, breeze, view) {
-      if (view.left < 1582) drawTrain(ctx, tracks.valley, light, t);
-      if (view.right > 1640) drawSteam(ctx, t, light, breeze);
-    }
-  },
-  temple: { top: 268, height: 236, shift: { day: 32 }, objects: drawBamboo },
-  tokyo: {
-    top: 291, height: 217,
-    objects: (ctx, t, light) => drawTrain(ctx, tracks.tokyo, light, t)
+function drawObjects(ctx, scene, t, wind, view) {
+  const { name, light, place } = scene;
+  if (tracks[name] && (name !== 'valley' || view.left < 1582)) {
+    drawTrain(ctx, tracks[name], light, t);
   }
-};
+  if (place.steam && view.right > place.steam[0]) drawSteam(ctx, t, light, wind, place.steam);
+  if (name === 'temple') drawBamboo(ctx, t, light, wind);
+  if (name === 'gate') drawGate(ctx, t, light, wind, view);
+}
 
 export function createPanorama(host, transitionSeconds = 6, onWind) {
   const strip = document.createElement('div');
@@ -62,7 +56,7 @@ export function createPanorama(host, transitionSeconds = 6, onWind) {
 
     ctx.clearRect(0, place.top, 2172, place.height);
     drawWater(ctx, name, light, t, image, offset, Math.abs(wind), rain, view);
-    if (current.objects) place.objects(ctx, t, light, wind, view);
+    if (current.objects) drawObjects(ctx, current, t, wind, view);
     drawAtmosphere(ctx, place.top, place.height, rain, snow);
     if (rain) {
       if (!drawRain) drawRain = createRain();
@@ -72,7 +66,7 @@ export function createPanorama(host, transitionSeconds = 6, onWind) {
     }
     if (snow) {
       if (!drawSnow) drawSnow = createSnow();
-      drawSnow(ctx, name, light, place.top, place.height, t, dt, snow, wind, view);
+      drawSnow(ctx, current, t, dt, snow, wind, view);
     }
   }
 
@@ -152,9 +146,11 @@ export function createPanorama(host, transitionSeconds = 6, onWind) {
       return;
     }
     const image = new Image();
-    const place = places[name];
+    const place = scenes[name];
     const offset = place.shift && place.shift[light] || 0;
-    const next = { name, light, image, place, offset };
+    // Keep precipitation legible when more of the painting fits in the same strip.
+    const particleScale = Math.max(1, place.height / 250);
+    const next = { name, light, image, place, offset, particleScale };
     requested = next;
     update(next, options);
     image.alt = '';
@@ -169,6 +165,7 @@ export function createPanorama(host, transitionSeconds = 6, onWind) {
     if (!current || name !== current.name) {
       elapsed = 0;
       drawRain = null;
+      drawSnow = null;
       wet = precipitation[next.weather];
     }
     current = next;

@@ -43,15 +43,17 @@ export function createSnow() {
     layer(28, 7.5, 42, 0.55, 99)
   ];
 
-  return function drawSnow(ctx, name, light, top, height, t, dt, amount, wind, view) {
+  return function drawSnow(ctx, scene, t, dt, amount, wind, view) {
     if (amount <= 0) return;
+    const { name, light, particleScale, place } = scene;
+    const { top, height } = place;
     const lightsOn = light !== 'day';
     const response = 1 - Math.exp(-3 * dt);
     ctx.save();
     for (const group of layers) {
       const { flakes, drift } = group;
       // Ramp the last few flakes in as intensity rises, without reseeding the field.
-      const count = flakes.length * amount;
+      const count = flakes.length * amount / particleScale;
       const fade = Math.max(2, flakes.length * 0.06);
       const near = group === layers[2];
       for (let i = 0; i < count; i++) {
@@ -63,8 +65,8 @@ export function createSnow() {
         const sway = Math.sin(phase) * f.speed * 0.23 + Math.sin(0.82 * t + cell) * 6;
         f.vx += (flow * drift + sway - f.vx) * response;
         const lift = Math.abs(flow) * (0.5 + 0.82 * Math.sin(t * 2.3 + cell + f.y * 2));
-        f.x = (f.x + dt * f.vx + width) % width;
-        f.y += dt * f.speed * (1 + 0.15 * Math.sin(phase * 1.67) - lift) / height;
+        f.x = (f.x + dt * f.vx * particleScale + width) % width;
+        f.y += dt * f.speed * particleScale * (1 + 0.15 * Math.sin(phase * 1.67) - lift) / height;
         f.y -= Math.floor(f.y);
 
         if (f.x < view.left || f.x > view.right) continue;
@@ -73,7 +75,7 @@ export function createSnow() {
         const edge = Math.min(1, f.y * 6, (1 - f.y) * 12, (count - i) / fade);
         const alpha = f.opacity * (0.9 + 0.1 * Math.sin(phase * 1.7));
         ctx.globalAlpha = edge * Math.min(1, alpha + glow * 0.24);
-        const r = f.radius * (1 + 0.12 * Math.cos(phase * 2.33));
+        const r = f.radius * particleScale * (1 + 0.12 * Math.cos(phase * 2.33));
         const rx = r * (1 + 0.22 * Math.abs(flow));
         const tile = near ? soft : glow > 0.32 ? warm : cool;
         ctx.drawImage(tile, f.x - rx, y - r, 2 * rx, 2 * r);
