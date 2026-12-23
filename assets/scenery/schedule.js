@@ -1,0 +1,31 @@
+import { weatherAt } from './weather.js';
+
+const places = ['valley', 'temple', 'tokyo'];
+
+// Use the local calendar date, including on 23- or 25-hour DST days.
+function placeOn(date) {
+  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+  return places[day % places.length];
+}
+
+function daylightAt(hour) {
+  if (hour < 5 || hour >= 18) return 'night';
+  if (hour < 8) return 'dawn';
+  if (hour < 16) return 'day';
+  return 'dusk';
+}
+
+export function watchSchedule(render) {
+  let timer;
+  function update() {
+    clearTimeout(timer);
+    if (document.hidden) return;
+    const now = new Date();
+    render(placeOn(now), daylightAt(now.getHours()), weatherAt(now));
+    timer = setTimeout(update, 60000 - now.getTime() % 60000);
+  }
+
+  document.addEventListener('visibilitychange', update);
+  update();
+  return update;
+}

@@ -20,6 +20,16 @@
       {{ content }}
     </div>
 
+    {%- if site.enable_homepage_scenery and page.layout == 'about' %}
+    <link rel="stylesheet" href="{{ '/assets/scenery/scenery.css' | relative_url }}">
+    <div class="homepage-scenery" aria-hidden="true" inert></div>
+    {%- if site.serving and jekyll.environment == 'development' %}
+      {%- include scenery-preview.html %}
+    {%- else %}
+    <script type="module" src="{{ '/assets/scenery/scenery.js' | relative_url }}"></script>
+    {%- endif %}
+    {%- endif %}
+
     <!-- Footer -->
     {%- include footer.html %}
 
